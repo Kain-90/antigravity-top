@@ -4,6 +4,8 @@ English | [简体中文](README.zh-CN.md)
 
 **antigravity-top** (`Top`) is a real-time auxiliary-pane monitor for Antigravity Desktop. It brings 5-hour and 7-day model quotas, active chat context window breakdown, full-transcript inspection, and local API cost estimation into one side panel.
 
+https://github.com/user-attachments/assets/70ef1223-3062-456e-9ac9-5a4d189fb2e8
+
 ## Features
 
 - **Overview**: Displays 5h/7d remaining quotas and reset countdowns per model pool, active context usage with a 5-category stacked bar, and local 5h/7d estimated API costs. Supports custom visibility and section ordering in Settings.

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Top</title>
+  <script src="/preload.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar-wrap">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="brand">
+            <span class="live-dot idle" id="live-dot" title="状态"></span>
+            <h1 id="ui-title">Top</h1>
+          </div>
+          <span id="plan-badge" class="plan-badge hidden"></span>
+          <span id="orch-badge" class="orch-badge hidden">Orchestrator</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-refresh" type="button" class="icon-btn" title="立即刷新" aria-label="刷新">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6M13.5 2.5v2.75h-2.75"/>
+            </svg>
+          </button>
+          <button id="btn-customize" type="button" class="icon-btn" aria-expanded="false" aria-controls="drawer" title="设置" aria-label="设置">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <nav class="nav-tabs" role="tablist" aria-label="视图切换">
+        <button id="tab-btn-overview" type="button" role="tab" aria-selected="true" aria-controls="view-overview" tabindex="0" class="nav-tab active" data-tab="overview">
+          <span id="lbl-tab-overview">总览</span>
+        </button>
+        <button id="tab-btn-quota" type="button" role="tab" aria-selected="false" aria-controls="view-quota" tabindex="-1" class="nav-tab" data-tab="quota">
+          <span id="lbl-tab-quota">额度</span>
+        </button>
+        <button id="tab-btn-context" type="button" role="tab" aria-selected="false" aria-controls="view-context" tabindex="-1" class="nav-tab" data-tab="context">
+          <span id="lbl-tab-context">上下文</span>
+        </button>
+        <button id="tab-btn-ledger" type="button" role="tab" aria-selected="false" aria-controls="view-usage" tabindex="-1" class="nav-tab" data-tab="ledger">
+          <span id="lbl-tab-usage">费用</span>
+        </button>
+      </nav>
+    </header>
+
+    <section id="drawer" class="drawer hidden" aria-label="设置">
+      <div class="drawer-head">
+        <span id="drawer-title" class="drawer-title">设置</span>
+        <button id="btn-reset" type="button" class="ghost-btn sm">恢复默认</button>
+      </div>
+
+      <div class="drawer-grid">
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="sel-limit" id="lbl-limit">窗口上限</label>
+            <select id="sel-limit" class="select">
+              <option value="auto">自动识别</option>
+              <option value="128000">128K</option>
+              <option value="200000">200K</option>
+              <option value="256000">256K</option>
+              <option value="512000">512K</option>
+              <option value="1000000">1M</option>
+              <option value="2000000">2M</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" id="lbl-lang">界面语言</label>
+            <div class="seg" role="group" aria-label="界面语言">
+              <button type="button" class="seg-btn" data-lang="zh">中文</button>
+              <button type="button" class="seg-btn" data-lang="en">EN</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <div class="range-head">
+              <label class="field-label" for="rng-warn" id="lbl-warn">警告阈值</label>
+              <span id="val-warn" class="range-val">70%</span>
+            </div>
+            <input id="rng-warn" type="range" min="40" max="90" step="5" value="70">
+          </div>
+          <div class="field">
+            <div class="range-head">
+              <label class="field-label" for="rng-danger" id="lbl-danger">危险阈值</label>
+              <span id="val-danger" class="range-val">85%</span>
+            </div>
+            <input id="rng-danger" type="range" min="55" max="98" step="1" value="85">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="sel-budget-5h" id="lbl-budget-5h">5 小时费用提醒</label>
+            <select id="sel-budget-5h" class="select">
+              <option value="0">不限</option>
+              <option value="5">$5</option>
+              <option value="10">$10</option>
+              <option value="25">$25</option>
+              <option value="50">$50</option>
+              <option value="100">$100</option>
+              <option value="200">$200</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="sel-budget-today" id="lbl-budget-today">今日费用提醒</label>
+            <select id="sel-budget-today" class="select">
+              <option value="0">不限</option>
+              <option value="10">$10</option>
+              <option value="25">$25</option>
+              <option value="50">$50</option>
+              <option value="100">$100</option>
+              <option value="200">$200</option>
+              <option value="500">$500</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" id="lbl-ov-settings">总览显示项与排序</label>
+          <div id="ov-order-list" class="order-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <main id="content" class="content">
+      <!-- 1. Overview Home View -->
+      <div id="view-overview" class="dashboard">
+        <section class="card section" id="ov-quota-card">
+          <div class="sec-head">
+            <h2 class="sec-title" id="lbl-ov-quota">模型额度</h2>
+            <button type="button" class="link-btn" data-jump="quota" id="btn-jump-quota">查看全部</button>
+          </div>
+          <div id="ov-quota-list" class="q-matrix"></div>
+        </section>
+
+        <section class="card section" id="ov-ctx-card">
+          <div class="sec-head">
+            <h2 class="sec-title" id="lbl-ov-ctx">对话上下文</h2>
+            <button type="button" class="link-btn" data-jump="context" id="btn-jump-ctx">查看详情</button>
+          </div>
+          <div id="ov-ctx-body"></div>
+        </section>
+
+        <section class="card section" id="ov-burn-card">
+          <div class="sec-head">
+            <h2 class="sec-title" id="lbl-ov-burn">用量与费用</h2>
+            <button type="button" class="link-btn" data-jump="ledger" id="btn-jump-ledger">查看明细</button>
+          </div>
+          <div id="ov-burn-grid" class="ov-burn-grid"></div>
+        </section>
+
+        <div id="ov-all-hidden" class="card sec-note hidden"></div>
+      </div>
+
+      <!-- 2. Quota Deep View (CodexBar) -->
+      <div id="view-quota" class="dashboard hidden">
+        <section class="card section q-plan-card" id="q-plan-card">
+          <div class="q-plan-top">
+            <div>
+              <div class="kpi-label" id="lbl-q-plan">当前订阅与额度</div>
+              <div class="q-plan-name" id="q-plan-name">—</div>
+            </div>
+            <span id="q-sync-time" class="sec-note"></span>
+          </div>
+          <div id="q-credits-row" class="q-credits-row hidden"></div>
+        </section>
+
+        <div id="q-pools-list" class="dashboard"></div>
+      </div>
+
+      <!-- 3. Context Deep View -->
+      <div id="view-context" class="dashboard hidden">
+        <div id="empty-state" class="card empty-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="14" stroke="currentColor" stroke-opacity="0.18" stroke-width="2.5"/>
+              <path d="M18 4a14 14 0 0 1 12.1 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 id="empty-title" class="empty-title">暂无上下文记录</h2>
+          <p id="empty-desc" class="empty-desc">发送消息或切换到已有记录的对话后，这里会显示上下文占用情况。</p>
+        </div>
+
+        <div id="dashboard" class="dashboard hidden">
+          <div id="alert-banner" class="alert hidden" role="status"></div>
+
+          <!-- Unified Context Storage Hero -->
+          <section class="card section" id="hero-card">
+            <div class="hero-top">
+              <div class="hero-nums">
+                <span id="hero-used" class="hero-used">0</span>
+                <span class="hero-sep">/</span>
+                <span id="hero-limit" class="hero-limit">1M</span>
+              </div>
+              <div class="hero-right">
+                <span id="hero-pct" class="hero-pct">0%</span>
+                <span id="status-pill" class="status-pill hidden"></span>
+                <span id="hero-updated" class="hero-updated"></span>
+              </div>
+            </div>
+
+            <div id="stack-bar" class="stack-bar" role="img" aria-label="上下文 Token 构成比例"></div>
+            <div id="breakdown-legend" class="legend-grid"></div>
+
+            <div class="hero-meta">
+              <span id="hero-remaining"></span>
+              <span id="hero-next"></span>
+            </div>
+
+            <div class="stat-strip">
+              <div class="stat-cell">
+                <div class="kpi-label" id="lbl-kpi-cache">缓存命中率</div>
+                <div class="stat-val" id="kpi-cache">0%</div>
+                <div class="kpi-sub" id="kpi-cache-sub"></div>
+              </div>
+              <div class="stat-cell">
+                <div class="kpi-label" id="lbl-kpi-delta">上次增量</div>
+                <div class="stat-val" id="kpi-delta">+0</div>
+                <div class="kpi-sub" id="kpi-delta-sub"></div>
+              </div>
+              <div class="stat-cell">
+                <div class="kpi-label" id="lbl-kpi-output">本次输出</div>
+                <div class="stat-val" id="kpi-output">0</div>
+                <div class="kpi-sub" id="kpi-output-sub"></div>
+              </div>
+            </div>
+
+            <div id="tool-wrap" class="tool-wrap hidden">
+              <button id="btn-tools-toggle" type="button" class="collapse-btn" aria-expanded="false">
+                <span id="lbl-tools-toggle">工具消耗明细</span>
+                <svg class="chev" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5 6 7.5 9 4.5"/></svg>
+              </button>
+              <div id="tool-list" class="tool-list hidden"></div>
+            </div>
+          </section>
+
+          <!-- Growth Timeline -->
+          <div class="card-anchor" id="anchor-ctx_timeline"></div>
+          <section class="card section" id="sec-timeline">
+            <div class="sec-head">
+              <h2 class="sec-title" id="lbl-sec-timeline">上下文增长趋势</h2>
+              <span class="sec-note" id="timeline-note"></span>
+            </div>
+            <div id="tl-legend" class="tl-legend hidden"></div>
+            <div class="chart-wrap" id="chart-wrap">
+              <svg id="timeline-svg" class="timeline-svg"></svg>
+              <div id="chart-tooltip" class="chart-tooltip hidden"></div>
+            </div>
+            <div id="timeline-axis" class="chart-axis"></div>
+          </section>
+
+          <!-- Multi-model -->
+          <div class="card-anchor" id="anchor-ctx_models"></div>
+          <section class="card section hidden" id="sec-models">
+            <div class="sec-head">
+              <h2 class="sec-title" id="lbl-sec-models">模型分布</h2>
+              <span class="sec-note" id="models-note"></span>
+            </div>
+            <div id="models-list" class="models-list"></div>
+          </section>
+
+          <!-- Top Consumers -->
+          <div class="card-anchor" id="anchor-ctx_consumers"></div>
+          <section class="card section" id="sec-consumers">
+            <div class="sec-head">
+              <h2 class="sec-title" id="lbl-sec-consumers">高占用记录</h2>
+              <span class="sec-note" id="consumers-note"></span>
+            </div>
+            <div id="consumers-list" class="consumers-list"></div>
+          </section>
+
+          <!-- Collapsible Chat Totals -->
+          <details class="card section quiet-details" id="sec-session">
+            <summary class="quiet-summary">
+              <span class="sec-title" id="lbl-sec-session">对话统计</span>
+              <span class="quiet-summary-right">
+                <span class="sec-note" id="session-summary-note"></span>
+                <svg class="chev" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5 6 7.5 9 4.5"/></svg>
+              </span>
+            </summary>
+            <div class="quiet-details-body">
+              <div id="session-grid" class="session-grid"></div>
+              <div class="sess-actions">
+                <button id="btn-copy-conv" type="button" class="ghost-btn sm" title="复制对话 ID"></button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- 4. Local Token Ledger View -->
+      <div id="view-usage" class="dashboard hidden">
+        <div class="usage-toolbar">
+          <div id="usage-windows" class="seg" role="group" aria-label="统计时间窗口">
+            <button type="button" class="seg-btn active" data-win="5h">近 5 小时</button>
+            <button type="button" class="seg-btn" data-win="today">今日</button>
+            <button type="button" class="seg-btn" data-win="7d">近 7 天</button>
+            <button type="button" class="seg-btn" data-win="all">全部</button>
+          </div>
+          <span id="usage-scope" class="sec-note"></span>
+        </div>
+
+        <section class="card section usage-hero" id="usage-hero">
+          <div class="usage-hero-top">
+            <div>
+              <div class="kpi-label" id="lbl-usage-eff">API 估算费用</div>
+              <div class="usage-hero-nums">
+                <span id="usage-eff-val" class="hero-used">$0.00</span>
+                <span id="usage-eff-inline" class="hero-unit">输入 $0.00 · 缓存 $0.00 · 输出 $0.00</span>
+              </div>
+            </div>
+            <span id="usage-total-pill" class="model-badge"></span>
+          </div>
+
+          <div id="usage-budget-wrap" class="usage-budget hidden">
+            <div class="meter-track">
+              <div id="usage-budget-fill" class="meter-fill"></div>
+            </div>
+            <div class="usage-budget-meta">
+              <span id="usage-budget-text"></span>
+              <span id="usage-budget-pct"></span>
+            </div>
+          </div>
+
+          <div id="usage-rolloff" class="rolloff-strip hidden"></div>
+
+          <div class="stat-strip">
+            <div class="stat-cell">
+              <div class="kpi-label" id="lbl-ukpi-uncached">未缓存输入</div>
+              <div class="stat-val" id="u-kpi-uncached">0</div>
+              <div class="kpi-sub" id="u-kpi-uncached-sub"></div>
+            </div>
+            <div class="stat-cell">
+              <div class="kpi-label" id="lbl-ukpi-cache">缓存命中率</div>
+              <div class="stat-val" id="u-kpi-cache">0%</div>
+              <div class="kpi-sub" id="u-kpi-cache-sub"></div>
+            </div>
+            <div class="stat-cell">
+              <div class="kpi-label" id="lbl-ukpi-out">累计输出</div>
+              <div class="stat-val" id="u-kpi-out">0</div>
+              <div class="kpi-sub" id="u-kpi-out-sub"></div>
+            </div>
+          </div>
+
+          <div id="usage-disclaimer" class="usage-disclaimer">按公开 API 单价估算，订阅额度内不另扣费。实际剩余以“额度”页为准。</div>
+        </section>
+
+        <div class="card-anchor" id="anchor-ledger_chart"></div>
+        <section class="card section" id="usage-chart-card">
+          <div class="sec-head">
+            <h2 class="sec-title" id="lbl-usage-chart">费用趋势</h2>
+            <span class="sec-note" id="usage-chart-note"></span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="usage-svg" class="timeline-svg"></svg>
+            <div id="usage-tooltip" class="chart-tooltip hidden"></div>
+          </div>
+          <div id="usage-axis" class="chart-axis"></div>
+        </section>
+
+        <div class="card-anchor" id="anchor-ledger_models"></div>
+        <section class="card section" id="usage-models-card">
+          <div class="sec-head">
+            <h2 class="sec-title" id="lbl-usage-models">按模型分布</h2>
+            <span class="sec-note" id="usage-models-note"></span>
+          </div>
+          <div id="usage-models-list" class="models-list"></div>
+        </section>
+
+        <div class="card-anchor" id="anchor-ledger_convs"></div>
+        <section class="card section" id="usage-convs-card">
+          <div class="sec-head">
+            <h2 class="sec-title" id="lbl-usage-convs">高消耗对话</h2>
+            <span class="sec-note" id="usage-convs-note"></span>
+          </div>
+          <div id="usage-convs-list" class="convs-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Context Inspector Full-Height Overlay Sheet -->
+  <div id="inspector-sheet" class="insp-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="lbl-sec-inspector">
+    <div class="insp-sheet-head">
+      <button id="btn-insp-close" type="button" class="icon-btn" title="返回" aria-label="返回">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="insp-sheet-titles">
+        <h2 class="sec-title" id="lbl-sec-inspector">上下文明细</h2>
+        <span class="sec-note" id="inspector-note"></span>
+      </div>
+      <button id="btn-insp-x" type="button" class="icon-btn" title="关闭" aria-label="关闭">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div id="inspector-sheet-body" class="insp-sheet-body">
+      <div id="inspector-baseline-card" class="insp-baseline-card hidden"></div>
+      <div class="insp-notice" id="inspector-notice"></div>
+      <div class="insp-controls">
+        <div class="insp-filters" id="inspector-filters" role="group"></div>
+        <div class="insp-toolbar">
+          <input id="inspector-search" type="search" class="insp-search" autocomplete="off" />
+          <button id="btn-insp-scope" type="button" class="ghost-btn sm hidden"></button>
+          <button id="btn-insp-order" type="button" class="ghost-btn sm"></button>
+        </div>
+      </div>
+      <button id="inspector-update-bar" type="button" class="insp-update-bar hidden"></button>
+      <div id="inspector-list" class="insp-list"></div>
+      <div id="inspector-more-wrap" class="insp-more-wrap hidden">
+        <button id="btn-insp-more" type="button" class="ghost-btn sm"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

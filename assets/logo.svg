@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="cw-grad" x1="20" y1="20" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+  <!-- Background circular track (~10% margin baked in: center 64, r=44 => 20..108) -->
+  <circle cx="64" cy="64" r="44" stroke="#64748B" stroke-opacity="0.25" stroke-width="11"/>
+  <!-- Active context usage arc (~68% of circumference 276.46 -> 188) -->
+  <circle
+    cx="64"
+    cy="64"
+    r="44"
+    stroke="url(#cw-grad)"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-dasharray="188 276.46"
+    transform="rotate(-90 64 64)"
+  />
+  <!-- Inner window frame -->
+  <rect x="43" y="45" width="42" height="38" rx="8" stroke="url(#cw-grad)" stroke-width="4.5" fill="#6366F1" fill-opacity="0.1"/>
+  <path d="M45 57H83" stroke="url(#cw-grad)" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="51" cy="51" r="2.2" fill="#38BDF8"/>
+  <circle cx="58" cy="51" r="2.2" fill="#818CF8"/>
+  <!-- Subtle spark/meter bars inside window -->
+  <path d="M51 66H71M51 74H64" stroke="url(#cw-grad)" stroke-width="4" stroke-linecap="round"/>
+</svg>

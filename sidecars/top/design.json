@@ -1,0 +1,30 @@
+{
+  "contextLimit": "auto",
+  "warnPct": 70,
+  "dangerPct": 85,
+  "lang": "zh",
+  "budget5hUsd": 0,
+  "budgetTodayUsd": 0,
+  "overviewOrder": [
+    "quota",
+    "context",
+    "burn",
+    "ctx_timeline",
+    "ctx_models",
+    "ctx_consumers",
+    "ledger_chart",
+    "ledger_models",
+    "ledger_convs"
+  ],
+  "overviewVisible": {
+    "quota": true,
+    "context": true,
+    "burn": true,
+    "ctx_timeline": true,
+    "ctx_models": false,
+    "ctx_consumers": false,
+    "ledger_chart": false,
+    "ledger_models": false,
+    "ledger_convs": false
+  }
+}

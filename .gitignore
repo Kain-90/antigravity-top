@@ -1,0 +1,13 @@
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
+npm-debug.log*
+.env
+.env.*
+.vscode/
+.idea/
+coverage/
+dist/
+tmp/
+sidecars/top/design.local.json

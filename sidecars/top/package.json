@@ -1,0 +1,6 @@
+{
+  "name": "antigravity-top",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Sidecar backend and UI for antigravity-top."
+}

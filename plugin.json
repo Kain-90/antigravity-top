@@ -1,0 +1,15 @@
+{
+  "name": "antigravity-top",
+  "displayName": "antigravity-top",
+  "description": "Real-time quota, context window, and local usage monitor for Antigravity Desktop.",
+  "version": "1.0.0",
+  "author": "Kain-90",
+  "homepage": "https://github.com/Kain-90/antigravity-top",
+  "repository": "https://github.com/Kain-90/antigravity-top",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Lower the context warning threshold in Top so it warns earlier",
+    "Inspect which tool outputs take the most context tokens in this chat",
+    "Summarize my 5-hour and 7-day API cost breakdown by model"
+  ]
+}

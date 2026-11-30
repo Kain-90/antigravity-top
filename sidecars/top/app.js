@@ -950,19 +950,22 @@
     const slotW = plotW / buckets.length;
     const barW = Math.max(4, Math.min(22, slotW * 0.58));
 
+    const yBottom = padT + plotH;
     const barsSvg = buckets
       .map((b, i) => {
         const total = b.costUsd || 0;
         const hTotal = total > 0 ? Math.max(2, (total / maxVal) * plotH) : 0;
         const x = padL + i * slotW + (slotW - barW) / 2;
-        const y = padT + plotH - hTotal;
-        const outShare = total > 0 ? (b.outputCostUsd || 0) / total : 0;
-        const hOut = hTotal * outShare;
-        const hIn = hTotal - hOut;
+        const y = yBottom - hTotal;
+        let barEl = '';
+        if (hTotal > 0) {
+          const r = Math.min(3, barW / 2, hTotal);
+          const d = `M${x.toFixed(1)},${yBottom.toFixed(1)} L${x.toFixed(1)},${(y + r).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + r).toFixed(1)},${y.toFixed(1)} L${(x + barW - r).toFixed(1)},${y.toFixed(1)} Q${(x + barW).toFixed(1)},${y.toFixed(1)} ${(x + barW).toFixed(1)},${(y + r).toFixed(1)} L${(x + barW).toFixed(1)},${yBottom.toFixed(1)} Z`;
+          barEl = `<path class="u-bar" d="${d}"/>`;
+        }
         return `
           <g class="u-bar-group">
-            <rect class="u-bar-in" x="${x.toFixed(1)}" y="${(y + hOut).toFixed(1)}" width="${barW.toFixed(1)}" height="${hIn.toFixed(1)}" rx="2" fill="var(--cw-ink-bar)" opacity="0.65"/>
-            <rect class="u-bar-out" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${hOut.toFixed(1)}" rx="2" fill="var(--cw-ink-bar-strong)" opacity="0.9"/>
+            ${barEl}
             <rect class="u-bar-hit" data-idx="${i}" x="${(padL + i * slotW).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:pointer"/>
           </g>
         `;

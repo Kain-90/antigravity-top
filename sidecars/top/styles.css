@@ -1432,12 +1432,18 @@ input[type="range"] {
 .stack-bar:hover .stack-seg.clickable:not(:hover) {
   opacity: 0.45;
 }
-.u-bar-group .u-bar-in,
-.u-bar-group .u-bar-out {
+.u-bar-group {
   transition: opacity 0.14s ease-out;
 }
+.u-bar-group .u-bar {
+  fill: var(--cw-ink-bar);
+  transition: fill 0.14s ease-out;
+}
+.u-bar-group:hover .u-bar {
+  fill: var(--cw-ink-bar-strong);
+}
 .usage-svg-bars:hover .u-bar-group:not(:hover) {
-  opacity: 0.45;
+  opacity: 0.38;
 }
 .legend-item.clickable {
   cursor: pointer;

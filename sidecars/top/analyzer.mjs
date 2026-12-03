@@ -293,6 +293,7 @@ export function analyzeTranscriptText(text, meta = {}) {
   let prevPromptTokens = null;
   let prevPlannerIdx = -1;
   let latestPoint = null;
+  let pendingCheckpoint = null;
 
   for (let idx = 0; idx < steps.length; idx++) {
     const step = steps[idx];
@@ -346,6 +347,17 @@ export function analyzeTranscriptText(text, meta = {}) {
         ms.totalOutput += outputTokens;
         ms.costUsd += stepCost.costUsd;
         ms.cacheSavedUsd += stepCost.cacheSavedUsd;
+      }
+      const cpOutputTokens = Math.max(0, Number(step.output_tokens) || 0);
+      const cpSummaryTokens = cpOutputTokens > 0 ? cpOutputTokens : estimateTokens(step.content || '');
+      if (prevPromptTokens !== null) {
+        pendingCheckpoint = {
+          idx,
+          stepIndex: Number.isFinite(step.step_index) ? step.step_index : idx,
+          createdAt: step.created_at || null,
+          summaryTokens: cpSummaryTokens,
+          beforeTokens: pendingCheckpoint ? pendingCheckpoint.beforeTokens : prevPromptTokens,
+        };
       }
       continue;
     }
@@ -415,18 +427,21 @@ export function analyzeTranscriptText(text, meta = {}) {
     let compacted = false;
     let savedTokens = 0;
 
-    // Detect compaction when prompt size drops >20% between consecutive API calls.
-    if (prevPromptTokens !== null && prevPromptTokens > 0 && promptTokens < prevPromptTokens * 0.8) {
+    // Detect compaction when prompt size drops >20% between consecutive API calls or after a CHECKPOINT.
+    const droppedEnough = prevPromptTokens !== null && prevPromptTokens > 0 && promptTokens < prevPromptTokens * 0.8;
+    if (droppedEnough || (pendingCheckpoint !== null && prevPromptTokens !== null)) {
       compacted = true;
-      savedTokens = prevPromptTokens - promptTokens;
+      const beforeCompaction = pendingCheckpoint ? pendingCheckpoint.beforeTokens : prevPromptTokens;
+      savedTokens = Math.max(0, beforeCompaction - promptTokens);
       compactions.push({
         callIndex: apiCalls,
         stepIndex: Number.isFinite(step.step_index) ? step.step_index : idx,
-        before: prevPromptTokens,
+        before: beforeCompaction,
         after: promptTokens,
         saved: savedTokens,
         createdAt: step.created_at || null,
       });
+      pendingCheckpoint = null;
 
       // Clear pre-compaction consumer and tool tallies so post-compaction shares stay within active window.
       consumers.length = 0;
@@ -613,6 +628,71 @@ export function analyzeTranscriptText(text, meta = {}) {
     prevPlannerIdx = idx;
   }
 
+  let trailingStartIdx = prevPlannerIdx + 1;
+  let trailingBaseOutput = latestPoint ? latestPoint.outputTokens : 0;
+
+  if (pendingCheckpoint && latestPoint) {
+    const summaryTokens = Math.max(0, pendingCheckpoint.summaryTokens);
+    const estimatedPrompt = Math.max(summaryTokens, buckets.systemBaseline + summaryTokens);
+    const beforeTokens = pendingCheckpoint.beforeTokens;
+    const savedTokens = Math.max(0, beforeTokens - estimatedPrompt);
+
+    consumers.length = 0;
+    toolTotals.clear();
+    buckets.user = 0;
+    buckets.tools = 0;
+    buckets.assistant = 0;
+    buckets.systemMessages = summaryTokens;
+    reconcileBreakdown(buckets, estimatedPrompt);
+
+    if (summaryTokens > 0) {
+      consumers.push({
+        stepIndex: pendingCheckpoint.stepIndex,
+        kind: 'system',
+        toolName: '',
+        label: '',
+        labelKey: 'compaction_summary',
+        tokens: summaryTokens,
+      });
+    }
+
+    compactions.push({
+      callIndex: apiCalls,
+      stepIndex: pendingCheckpoint.stepIndex,
+      before: beforeTokens,
+      after: estimatedPrompt,
+      saved: savedTokens,
+      createdAt: pendingCheckpoint.createdAt,
+      estimated: true,
+    });
+
+    const latestMs = modelStats.get(latestModel);
+    latestPoint = {
+      callIndex: apiCalls,
+      stepIndex: pendingCheckpoint.stepIndex,
+      createdAt: pendingCheckpoint.createdAt || latestPoint.createdAt,
+      model: latestModel,
+      modelDisplay: latestMs?.display || formatModelName(latestModel),
+      modelIndex: latestMs?.index ?? 0,
+      promptTokens: estimatedPrompt,
+      uncachedInput: estimatedPrompt,
+      cacheRead: 0,
+      cacheCreation: 0,
+      outputTokens: 0,
+      delta: estimatedPrompt - beforeTokens,
+      cacheHitRate: 0,
+      compacted: true,
+      savedTokens,
+      estimated: true,
+      label: '',
+      labelKey: 'compaction_summary',
+      tools: [],
+    };
+    timeline.push(latestPoint);
+    trailingStartIdx = pendingCheckpoint.idx + 1;
+    trailingBaseOutput = 0;
+  }
+
   const ACTIVE_STALE_MS = 3 * 60 * 1000;
 
   function isConversationActive(allSteps, mtimeMs = 0, now = Date.now()) {
@@ -621,6 +701,7 @@ export function analyzeTranscriptText(text, meta = {}) {
     if (last?.type === 'PLANNER_RESPONSE' && (!Array.isArray(last.tool_calls) || last.tool_calls.length === 0)) {
       return false;
     }
+    if (last?.type === 'CHECKPOINT' && last?.status !== 'RUNNING') return false;
     if (last?.type === 'ERROR_MESSAGE') return false;
     if (mtimeMs > 0 && now - mtimeMs > ACTIVE_STALE_MS) return false;
     return true;
@@ -647,6 +728,7 @@ export function analyzeTranscriptText(text, meta = {}) {
         cacheHitRate: 0,
         lastDelta: 0,
         lastUpdatedAt: updatedAt,
+        isEstimated: false,
       },
       session: {
         apiCalls: 0,
@@ -673,9 +755,9 @@ export function analyzeTranscriptText(text, meta = {}) {
     };
   }
 
-  // Estimate trailing output/tool results emitted after the latest PLANNER_RESPONSE.
-  let trailingTokens = latestPoint.outputTokens;
-  for (let j = prevPlannerIdx + 1; j < steps.length; j++) {
+  // Estimate trailing output/tool results emitted after the latest PLANNER_RESPONSE or CHECKPOINT.
+  let trailingTokens = trailingBaseOutput;
+  for (let j = trailingStartIdx; j < steps.length; j++) {
     const s = steps[j];
     if (s.type === 'USER_INPUT' || s.type === 'GENERIC' || s.type === 'SYSTEM_MESSAGE') {
       trailingTokens += stepTextWeight(s);
@@ -740,6 +822,7 @@ export function analyzeTranscriptText(text, meta = {}) {
       cacheHitRate: latestPoint.cacheHitRate,
       lastDelta: latestPoint.delta,
       lastUpdatedAt: latestPoint.createdAt || updatedAt,
+      isEstimated: Boolean(latestPoint.estimated),
     },
     session: {
       apiCalls,

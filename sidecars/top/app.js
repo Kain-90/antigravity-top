@@ -193,6 +193,8 @@
       lblStepFallback: (idx) => `步骤 #${idx}`,
       lblInitialReq: '初始请求',
       lblTextResp: '文本回复',
+      lblCompactionSummary: '压缩摘要',
+      postCompactEstTip: '压缩后预估，发送下一条消息后更新为精确值',
     },
     en: {
       title: 'Top',
@@ -375,6 +377,8 @@
       lblStepFallback: (idx) => `Step #${idx}`,
       lblInitialReq: 'Initial request',
       lblTextResp: 'Text response',
+      lblCompactionSummary: 'Compaction summary',
+      postCompactEstTip: 'Post-compaction estimate; updates to exact count on next message',
     },
   };
 
@@ -392,6 +396,7 @@
       case 'step_fallback': return t.lblStepFallback(idx);
       case 'initial_request': return t.lblInitialReq;
       case 'text_response': return t.lblTextResp;
+      case 'compaction_summary': return t.lblCompactionSummary;
       default: return item.stepIndex !== undefined ? t.lblStepFallback(idx) : '';
     }
   }
@@ -798,12 +803,15 @@
         peakIdx = i;
       }
     }
-    const latestPoint = timeline[timeline.length - 1]?.promptTokens ?? maxPoint;
+    const latestPtObj = timeline[timeline.length - 1];
+    const latestPoint = latestPtObj?.promptTokens ?? maxPoint;
+    const reqCount = timeline.filter((p) => !p.estimated).length || timeline.length;
+    const curLabel = `${latestPtObj?.estimated ? '~' : ''}${fmtTokens(latestPoint)}`;
     if (noteEl) {
       noteEl.textContent =
         latestPoint < maxPoint * 0.98
-          ? t.tlNoteCompacted(timeline.length, fmtTokens(maxPoint), fmtTokens(latestPoint))
-          : t.tlNoteSame(timeline.length, fmtTokens(maxPoint));
+          ? t.tlNoteCompacted(reqCount, fmtTokens(maxPoint), curLabel)
+          : t.tlNoteSame(reqCount, fmtTokens(maxPoint));
     }
 
     const warnLineVal = Math.round((limit * warnPct) / 100);
@@ -869,10 +877,11 @@
     if (axis) {
       const n = timeline.length;
       const mid = n >= 10 ? Math.ceil(n / 2) : 0;
+      const lastAxisLabel = latestPtObj?.estimated ? t.inspKindCheckpoint : t.tlAxisStep(n);
       axis.innerHTML = [
         `<span>${esc(t.tlAxisStep(1))}</span>`,
         mid ? `<span>${esc(t.tlAxisStep(mid))}</span>` : '',
-        n > 1 ? `<span>${esc(t.tlAxisStep(n))}</span>` : '',
+        n > 1 ? `<span>${esc(lastAxisLabel)}</span>` : '',
       ].filter(Boolean).join('');
     }
 
@@ -903,8 +912,11 @@
         const modelHtml = pt.modelDisplay
           ? `<div style="color:var(--cw-fg-2);font-weight:500">${esc(pt.modelDisplay)}</div>`
           : '';
+        const ptTitle = pt.estimated
+          ? `${t.lblCompactionSummary} · ~${fmtTokens(pt.promptTokens)} (${deltaStr})`
+          : `#${pt.callIndex} · ${fmtTokens(pt.promptTokens)} (${deltaStr})`;
         tooltip.innerHTML = `
-          <div style="font-weight:600">#${pt.callIndex} · ${esc(fmtTokens(pt.promptTokens))} (${esc(deltaStr)})</div>
+          <div style="font-weight:600">${esc(ptTitle)}</div>
           ${modelHtml}
           <div style="color:var(--cw-fg-muted)">${esc(formatAnalyzedLabel(pt, t))}</div>
           ${compactHtml}
@@ -1402,9 +1414,14 @@
       const segsHtml = renderBreakdownSegs(cats, denom, 'ov-ctx-seg', t);
       const legendHtml = renderBreakdownLegend(cats, totalB, t);
 
+      const usedPrefix = d.current.isEstimated ? '~' : '';
+      const usedTitle = d.current.isEstimated
+        ? `${fmtExact(used)} tokens · ${t.postCompactEstTip}`
+        : `${fmtExact(used)} tokens`;
+
       $('ov-ctx-body').innerHTML = `
         <div class="ov-ctx-row">
-          <div class="ov-ctx-nums" title="${esc(fmtExact(used))} tokens">${esc(fmtTokens(used))} <span class="hero-sep">/ ${esc(fmtTokens(limit))}</span></div>
+          <div class="ov-ctx-nums" title="${esc(usedTitle)}">${usedPrefix}${esc(fmtTokens(used))} <span class="hero-sep">/ ${esc(fmtTokens(limit))}</span></div>
           ${rightPctHtml}
         </div>
         <div class="ov-ctx-bar" role="img" aria-label="${esc(t.secBreakdown)}">${segsHtml}</div>
@@ -1588,8 +1605,12 @@
     }
 
     // Unified Context Hero
-    $('hero-used').textContent = fmtTokens(used);
-    $('hero-used').title = `${fmtExact(used)} tokens`;
+    const usedPrefix = d.current.isEstimated ? '~' : '';
+    const usedTitle = d.current.isEstimated
+      ? `${fmtExact(used)} tokens · ${t.postCompactEstTip}`
+      : `${fmtExact(used)} tokens`;
+    $('hero-used').textContent = `${usedPrefix}${fmtTokens(used)}`;
+    $('hero-used').title = usedTitle;
     $('hero-limit').textContent = fmtTokens(limit);
     $('hero-pct').textContent = `${pctText}%`;
     $('hero-pct').classList.toggle('hidden', stateLevel !== 'ok');

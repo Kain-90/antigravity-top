@@ -31,7 +31,7 @@ Open Antigravity Desktop, enable `antigravity-top` in **Customizations** if need
 ## Customization
 
 - **In-panel Settings**: Click the gear icon in the top-right corner of **Top** to configure context limit, warning/critical thresholds, 5h/daily cost alerts, overview items and order, and UI language (`zh` / `en`).
-- **Live-reloading source edits**: Edit `sidecars/top/design.json`, `sidecars/top/index.html`, `sidecars/top/styles.css`, or `sidecars/top/app.js`. The panel detects asset timestamp changes and reloads automatically.
+- **Live-reloading source edits**: Edit `sidecars/top/design.json`, `sidecars/top/index.html`, `sidecars/top/styles.css`, `sidecars/top/app.js`, or any module in `sidecars/top/js/`. The panel detects asset timestamp changes and reloads automatically.
 
 ## Privacy & Security
 
@@ -59,7 +59,8 @@ antigravity-top/
         ├── analyzer.mjs       # Transcript parser, cost estimator & inspector indexer
         ├── index.html
         ├── styles.css
-        └── app.js
+        ├── app.js             # Frontend entrypoint & polling orchestration
+        └── js/                # Modular frontend source files (assembled in memory by main.mjs)
 ```
 
 See [DESIGN.md](DESIGN.md) for the UI architecture, color system, and copy guidelines.

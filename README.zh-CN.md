@@ -31,7 +31,7 @@ git clone https://github.com/Kain-90/antigravity-top.git ~/.gemini/config/plugin
 ## 自定义配置
 
 - **面板内设置**：点击 **Top** 右上角的设置按钮，可调整窗口上限、警告与危险阈值、5 小时与今日费用提醒、总览显示项与排序，以及中英文界面。
-- **修改源码热加载**：直接编辑 `sidecars/top/design.json`、`index.html`、`styles.css` 或 `app.js`，保存后面板会自动检测版本变化并刷新。
+- **修改源码热加载**：直接编辑 `sidecars/top/design.json`、`index.html`、`styles.css`、`app.js` 或 `js/` 下的前端模块，保存后面板会自动检测版本变化并刷新。
 
 ## 隐私与安全
 
@@ -59,7 +59,8 @@ antigravity-top/
         ├── analyzer.mjs       # 日志解析、费用估算与明细索引
         ├── index.html
         ├── styles.css
-        └── app.js
+        ├── app.js             # 前端入口、轮询与事件调度
+        └── js/                # 前端模块化源码（由 main.mjs 运行时内存拼接）
 ```
 
 界面细节、配色与文案规范详见 [DESIGN.md](DESIGN.md)。

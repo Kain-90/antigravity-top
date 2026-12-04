@@ -550,10 +550,10 @@ input[type="range"] {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  padding: 2px 14px 2px 0;
+  padding: 2px 10px 2px 0;
 }
 .q-row:nth-child(even) {
-  padding: 2px 0 2px 14px;
+  padding: 2px 0 2px 10px;
   border-left: 1px solid var(--cw-border);
 }
 .q-row:nth-child(n + 3) {
@@ -585,79 +585,107 @@ input[type="range"] {
   font-weight: 600;
   color: var(--cw-fg);
 }
-.q-win-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-.q-win-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-.q-win-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+.q-ring-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+  align-items: center;
 }
-.q-win-left {
-  display: inline-flex;
-  align-items: baseline;
+@media (max-width: 340px) {
+  .q-ring-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+.q-ring-cell {
+  display: flex;
+  align-items: center;
   gap: 5px;
   min-width: 0;
-  white-space: nowrap;
+}
+.q-ring-svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.q-ring-track {
+  fill: none;
+  stroke: var(--cw-muted);
+  stroke-width: 2.4;
+}
+.q-ring-fill {
+  fill: none;
+  stroke: var(--cw-ink-bar-strong);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.22s ease-out, stroke 0.16s ease-out;
+}
+.q-ring-fill.warn { stroke: var(--cw-warn); }
+.q-ring-fill.danger { stroke: var(--cw-danger); }
+.q-ring-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
   overflow: hidden;
 }
-.q-win-tag {
-  font-family: var(--cw-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--cw-fg-2);
+.q-ring-top {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+  white-space: nowrap;
 }
-.q-win-cd {
+.q-ring-win {
+  font-family: var(--cw-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--cw-fg-muted);
+  line-height: 1.2;
+}
+.q-ring-pct {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--cw-fg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.q-ring-pct.warn { color: var(--cw-warn); }
+.q-ring-pct.danger { color: var(--cw-danger); }
+.q-ring-cd {
   font-size: 10.5px;
   color: var(--cw-fg-muted);
   font-variant-numeric: tabular-nums;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.q-win-pct {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--cw-fg);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-.q-win-pct.warn { color: var(--cw-warn); }
-.q-win-pct.danger { color: var(--cw-danger); }
-
-.q-track-slim {
-  height: 3px;
-  border-radius: 999px;
-  background: var(--cw-muted);
-  overflow: hidden;
-}
-.q-fill-slim {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--cw-ink-bar);
-  transition: width 0.16s ease-out;
-}
-.q-fill-slim.warn { background: var(--cw-warn); }
-.q-fill-slim.danger { background: var(--cw-danger); }
 
 /* Overview: Active Context & Borderless Burn Split */
+#view-overview > .card,
+#view-overview > .section {
+  padding: 12px 0;
+}
+#view-overview .sec-head {
+  margin-bottom: 8px;
+}
 .ov-ctx-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 9px;
+  margin-bottom: 6px;
 }
-.ov-ctx-nums,
+.ov-ctx-nums {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
 .hero-used {
   font-size: 24px;
   font-weight: 600;
@@ -675,13 +703,20 @@ input[type="range"] {
 .ov-ctx-sub {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  font-size: 11px;
+  gap: 4px 8px;
+  font-size: 10.5px;
   color: var(--cw-fg-muted);
   font-variant-numeric: tabular-nums;
-  margin-top: 10px;
+  margin-top: 6px;
 }
-.ov-ctx-bar,
+.ov-ctx-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--cw-muted);
+  gap: 2px;
+}
 .stack-bar {
   display: flex;
   height: 8px;
@@ -696,9 +731,29 @@ input[type="range"] {
   min-width: 2px;
   transition: width 0.16s ease-out, opacity 0.14s ease-out;
 }
-.ov-ctx-legend {
-  margin-top: 10px;
+.ov-ctx-legend-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 7px;
 }
+.ov-leg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  line-height: 1.25;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background 0.14s ease-out;
+}
+.ov-leg-chip:hover { background: var(--cw-hover); }
+.ov-leg-chip:active { background: var(--cw-active); }
+.ov-leg-name { color: var(--cw-fg-2); white-space: nowrap; }
+.ov-leg-pct { color: var(--cw-fg); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .ov-burn-grid {
   display: grid;
@@ -706,30 +761,46 @@ input[type="range"] {
   gap: 0;
 }
 .burn-mini {
-  padding: 2px 14px 2px 0;
+  padding: 2px 10px 2px 0;
   min-width: 0;
 }
 .burn-mini + .burn-mini {
-  padding: 2px 0 2px 14px;
+  padding: 2px 0 2px 10px;
   border-left: 1px solid var(--cw-border);
 }
+.burn-mini-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
 .burn-mini-val {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
-  margin: 3px 0 2px;
+  line-height: 1.1;
+  margin: 0;
 }
 .burn-mini-tok {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--cw-fg-2);
   font-variant-numeric: tabular-nums;
-  margin-bottom: 2px;
+  line-height: 1.3;
+  margin-bottom: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .burn-mini-sub {
   font-size: 10.5px;
   color: var(--cw-fg-muted);
   font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Deep Quota Tab (CodexBar Dual-Bars, Monochrome Healthy + Semantic Alerts) */
@@ -1836,6 +1907,6 @@ input[type="range"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .q-fill-slim, .cb-fill, .meter-fill, .ov-ctx-seg, .stack-seg, .live-dot { transition: none; }
+  .q-ring-fill, .cb-fill, .meter-fill, .ov-ctx-seg, .stack-seg, .live-dot { transition: none; }
   .insp-sheet, .icon-btn.spinning svg { animation: none; }
 }

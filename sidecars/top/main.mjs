@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { SidecarApp, Response } from 'sidecar_sdk';
 import {
   analyzeTranscriptText,
+  detectModelLimit,
   extractUsageSummary,
   aggregateUsageWindows,
   normalizeQuotaSummary,
@@ -186,20 +187,64 @@ async function analyzeCached(path, st) {
 
 const app = new SidecarApp();
 
+const FRONTEND_MODULES = [
+  'js/i18n.js',
+  'js/format.js',
+  'js/state.js',
+  'js/charts.js',
+  'js/settings.js',
+  'js/views/inspector.js',
+  'js/views/quota.js',
+  'js/views/usage.js',
+  'js/views/context.js',
+  'js/views/overview.js',
+  'app.js',
+];
+
+const VERSIONED_ASSETS = ['index.html', 'styles.css', ...FRONTEND_MODULES];
+
+function computeAssetVersion(mtimes) {
+  let maxMtime = 0;
+  let sumMtime = 0;
+  for (const m of mtimes) {
+    const rounded = Math.round(m || 0);
+    if (rounded > maxMtime) maxMtime = rounded;
+    sumMtime += rounded;
+  }
+  return `${maxMtime}-${sumMtime}`;
+}
+
 function getAssetVersionSync() {
-  const h = Math.round(statOfSync(join(__dirname, 'index.html')).mtime);
-  const c = Math.round(statOfSync(join(__dirname, 'styles.css')).mtime);
-  const j = Math.round(statOfSync(join(__dirname, 'app.js')).mtime);
-  return `${h}-${c}-${j}`;
+  return computeAssetVersion(VERSIONED_ASSETS.map((rel) => statOfSync(join(__dirname, rel)).mtime));
 }
 
 async function getAssetVersion() {
-  const [h, c, j] = await Promise.all([
-    statOf(join(__dirname, 'index.html')),
-    statOf(join(__dirname, 'styles.css')),
-    statOf(join(__dirname, 'app.js')),
-  ]);
-  return `${Math.round(h.mtime)}-${Math.round(c.mtime)}-${Math.round(j.mtime)}`;
+  const stats = await Promise.all(VERSIONED_ASSETS.map((rel) => statOf(join(__dirname, rel))));
+  return computeAssetVersion(stats.map((s) => s.mtime));
+}
+
+let jsBundleCache = { version: '', code: '' };
+
+function stripModuleSyntax(src) {
+  return src
+    .replace(/^import\s+[\s\S]*?\s+from\s+['"][^'"]+['"];?\r?\n?/gm, '')
+    .replace(/^export\s+(?=(?:async\s+)?function\b|const\b|let\b|var\b|class\b)/gm, '');
+}
+
+async function getBundledAppJs() {
+  const version = await getAssetVersion();
+  if (jsBundleCache.version === version && jsBundleCache.code) {
+    return jsBundleCache.code;
+  }
+  const parts = await Promise.all(
+    FRONTEND_MODULES.map(async (rel) => {
+      const raw = await readFile(join(__dirname, rel), 'utf-8');
+      return `// --- ${rel} ---\n${stripModuleSyntax(raw)}`;
+    }),
+  );
+  const code = `(() => {\n'use strict';\n${parts.join('\n')}\n})();\n`;
+  jsBundleCache = { version, code };
+  return code;
 }
 
 // Read static assets freshly on each request with cache-busting query versions.
@@ -211,7 +256,7 @@ app.page('/', () => {
     .replace('src="/app.js"', `src="/app.js?v=${v}"`);
 });
 app.api('/styles.css', async () => new Response(await readFile(join(__dirname, 'styles.css'), 'utf-8'), { contentType: 'text/css' }), 'GET');
-app.api('/app.js', async () => new Response(await readFile(join(__dirname, 'app.js'), 'utf-8'), { contentType: 'application/javascript' }), 'GET');
+app.api('/app.js', async () => new Response(await getBundledAppJs(), { contentType: 'application/javascript' }), 'GET');
 
 app.api('/api/context', async (data) => {
   const conv = data.conversationId || app.config.conversationId || '';
@@ -234,13 +279,21 @@ app.api('/api/context', async (data) => {
     return { conversationId: conv, found: false, hasData: false, design, etag, assetVersion };
   }
 
-  const etag = `${conv}|${st.mtime}:${st.size}:${st.ino}|${designKey}|${assetVersion}`;
+  const etag = `${conv}|${st.mtime}:${st.size}:${st.ino}|${designKey}|${assetVersion}|${liveModelLimitsKey}`;
   if (data.etag && data.etag === etag) {
     return { conversationId: conv, found: true, unchanged: true, etag, assetVersion };
   }
 
   const analyzed = await analyzeCached(path, st);
   const isActive = Boolean(analyzed.isActive) && (Date.now() - st.mtime <= 3 * 60 * 1000);
+  const hasLiveLimits = Object.keys(liveModelLimits).length > 0;
+  const modelLimit = hasLiveLimits
+    ? detectModelLimit(analyzed.model, liveModelLimits)
+    : analyzed.modelLimit;
+  const models = hasLiveLimits
+    ? (analyzed.models || []).map((m) => ({ ...m, limit: detectModelLimit(m.id, liveModelLimits) }))
+    : analyzed.models;
+
   return {
     conversationId: conv,
     found: true,
@@ -248,6 +301,8 @@ app.api('/api/context', async (data) => {
     assetVersion,
     design,
     ...analyzed,
+    modelLimit,
+    models,
     isActive,
   };
 }, 'GET');
@@ -342,6 +397,8 @@ app.api('/api/usage', async (data) => {
 // Live official quota snapshot from RetrieveUserQuotaSummary + GetUserStatus (15s cache).
 const QUOTA_TTL_MS = 15000;
 let quotaCache = { at: 0, payload: null };
+let liveModelLimits = {};
+let liveModelLimitsKey = '';
 
 async function callLsRpc(lsAddr, csrf, method) {
   const res = await fetch(
@@ -389,6 +446,10 @@ async function fetchLiveQuota(force = false) {
       throw summaryRes.reason || statusRes.reason || new Error('Quota RPC failed');
     }
     const normalized = normalizeQuotaSummary(summaryRaw, statusRaw, now);
+    if (normalized.modelLimits && typeof normalized.modelLimits === 'object') {
+      liveModelLimits = normalized.modelLimits;
+      liveModelLimitsKey = JSON.stringify(liveModelLimits);
+    }
     quotaCache = { at: now, payload: normalized };
     return normalized;
   } catch (err) {

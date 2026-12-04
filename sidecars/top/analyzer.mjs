@@ -58,18 +58,63 @@ export function estimateTokens(text) {
 }
 
 /**
- * Determine context window token limit from an Antigravity model ID.
+ * Determine context window token limit from an Antigravity model ID,
+ * preferring live server-reported overrides when available.
  */
-export function detectModelLimit(model) {
+export function detectModelLimit(model, overrides = null) {
   const m = String(model || '').toLowerCase();
-  if (!m) return 1_000_000;
+  if (overrides && m) {
+    const ov = Number(overrides[m]);
+    if (Number.isFinite(ov) && ov >= 1000) return Math.round(ov);
+  }
+  if (!m) return 512_000;
   if (m.includes('gemini-1.5-pro')) return 2_000_000;
-  if (m.startsWith('gemini-')) return 1_000_000;
+  if (m.startsWith('gemini-')) return 512_000;
   if (m.startsWith('claude-')) return m.includes('1m') ? 1_000_000 : 200_000;
   if (m.startsWith('gpt-4.1') || m.startsWith('gpt-5')) return 1_000_000;
   if (m.startsWith('gpt-4o')) return 128_000;
   if (/^o[134](?:-|$)/.test(m)) return 200_000;
-  return 1_000_000;
+  return 512_000;
+}
+
+/**
+ * Extract server-reported per-model context limits from GetUserStatus `clientModelConfigs`.
+ */
+export function extractModelContextLimits(userStatusRaw) {
+  const configs = userStatusRaw?.userStatus?.cascadeModelConfigData?.clientModelConfigs;
+  if (!Array.isArray(configs)) return {};
+  const fields = [
+    'maxContextTokens',
+    'contextWindowTokens',
+    'contextWindow',
+    'contextLength',
+    'maxInputTokens',
+    'tokenLimit',
+    'maxTokens',
+  ];
+  const limits = {};
+  for (const c of configs) {
+    if (!c || typeof c !== 'object') continue;
+    const modelId = String(c.modelId || c.modelOrAlias?.model || '').trim().toLowerCase();
+    if (!modelId) continue;
+    const sources = [c, c.limits, c.capabilities];
+    for (const src of sources) {
+      if (!src || typeof src !== 'object') continue;
+      let found = 0;
+      for (const field of fields) {
+        const val = Number(src[field]);
+        if (Number.isFinite(val) && val >= 1000) {
+          found = Math.round(val);
+          break;
+        }
+      }
+      if (found > 0) {
+        limits[modelId] = found;
+        break;
+      }
+    }
+  }
+  return limits;
 }
 
 /**
@@ -1509,6 +1554,7 @@ export function normalizeQuotaSummary(quotaSummaryRaw, userStatusRaw = null, now
   const clientModelConfigs = Array.isArray(us.cascadeModelConfigData?.clientModelConfigs)
     ? us.cascadeModelConfigData.clientModelConfigs
     : [];
+  const modelLimits = extractModelContextLimits(userStatusRaw);
 
   const rawGroups = quotaSummaryRaw?.response?.groups;
   if (!Array.isArray(rawGroups) || !rawGroups.length) {
@@ -1545,6 +1591,7 @@ export function normalizeQuotaSummary(quotaSummaryRaw, userStatusRaw = null, now
         models: p.models,
       })),
       totalModels: legacy.totalModels,
+      modelLimits,
     };
   }
 
@@ -1601,6 +1648,7 @@ export function normalizeQuotaSummary(quotaSummaryRaw, userStatusRaw = null, now
     summaryDescription: quotaSummaryRaw?.response?.description || '',
     groups,
     totalModels: clientModelConfigs.length || groups.reduce((a, g) => a + g.models.length, 0),
+    modelLimits,
   };
 }
 
